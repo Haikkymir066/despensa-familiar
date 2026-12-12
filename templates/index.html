@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Despensa e Compras da Família</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; background: #f5f7fa; color: #222; }
+    h1, h2 { color: #1b365d; }
+    .cards { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    .card { background: #fff; padding: 14px 18px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); flex: 1; min-width: 180px; }
+    form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; background: #fff; padding: 16px; border-radius: 8px; margin-bottom: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    input, select, button { padding: 8px 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; }
+    button { background: #1b365d; color: #fff; border: none; cursor: pointer; font-weight: bold; }
+    button.danger { background: #b91c1c; }
+    .box { background: #fff; padding: 16px; border-radius: 8px; margin-bottom: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+    .comprar { color: #b91c1c; font-weight: bold; }
+    .ok { color: #15803d; font-weight: bold; }
+    .inline-form { display: inline-flex; gap: 6px; align-items: center; }
+    .inline-form input { width: 65px; padding: 5px; }
+    .tabela-wrap { overflow-x: auto; }
+    @media (max-width: 600px) {
+      body { margin: 12px auto; padding: 0 10px; }
+      h1 { font-size: 22px; }
+      h2 { font-size: 18px; }
+      table, thead, tbody, tr, th, td { display: block; width: 100%; box-sizing: border-box; }
+      thead { display: none; }
+      tr {
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 12px;
+        background: #f9fafb;
+      }
+      td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 2px;
+        border-bottom: 1px solid #eceff3;
+        text-align: right;
+      }
+      td:last-child { border-bottom: none; }
+      td::before {
+        content: attr(data-label);
+        font-weight: bold;
+        color: #374151;
+        text-align: left;
+      }
+      .inline-form { flex-wrap: nowrap; }
+      .inline-form input { width: 64px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Despensa e Lista de Compras Familiar</h1>
+
+  <div class="cards">
+    <div class="card">
+      <div><strong>Total de Itens Cadastrados</strong></div>
+      <div style="font-size: 24px; margin-top: 4px;">{{ total_itens }}</div>
+    </div>
+    <div class="card">
+      <div><strong>Itens para Comprar</strong></div>
+      <div style="font-size: 24px; margin-top: 4px; color: #b91c1c;">{{ total_comprar }}</div>
+    </div>
+  </div>
+
+  <h2>Cadastrar Item</h2>
+  <form class="grid" action="/adicionar" method="post">
+    <div>
+      <label style="font-size: 12px; font-weight: bold; display: block; margin-bottom: 4px;">Nome do Item</label>
+      <input type="text" name="nome" placeholder="Ex.: Café, Arroz, Detergente" required style="width: 100%; box-sizing: border-box;" />
+    </div>
+    <div>
+      <label style="font-size: 12px; font-weight: bold; display: block; margin-bottom: 4px;">Categoria</label>
+      <select name="categoria" style="width: 100%; box-sizing: border-box;">
+        <option value="Alimentação">Alimentação</option>
+        <option value="Limpeza">Limpeza</option>
+        <option value="Higiene">Higiene</option>
+        <option value="Outros">Outros</option>
+      </select>
+    </div>
+    <div>
+      <label style="font-size: 12px; font-weight: bold; display: block; margin-bottom: 4px;">Quantidade Atual</label>
+      <input type="number" name="quantidade_atual" min="0" value="0" required style="width: 100%; box-sizing: border-box;" />
+    </div>
+    <div>
+      <label style="font-size: 12px; font-weight: bold; display: block; margin-bottom: 4px;">Estoque Mínimo</label>
+      <input type="number" name="quantidade_minima" min="0" value="1" required style="width: 100%; box-sizing: border-box;" />
+    </div>
+    <div>
+      <label style="font-size: 12px; font-weight: bold; display: block; margin-bottom: 4px;">Quem Cadastrou</label>
+      <input type="text" name="solicitado_por" placeholder="Ex.: Pai, Filho" required style="width: 100%; box-sizing: border-box;" />
+    </div>
+    <div style="display: flex; align-items: flex-end;">
+      <button type="submit" style="width: 100%;">Salvar Item</button>
+    </div>
+  </form>
+  
+
+  <div class="box">
+    <h2>Lista de Compras Automática</h2>
+    {% if lista_compras %}
+      <ul>
+        {% for item in lista_compras %}
+          <li>
+            <strong>{{ item.nome }}</strong> ({{ item.categoria }}) — Atual: {{ item.quantidade_atual }} / Mínimo: {{ item.quantidade_minima }}
+            — <strong>Sugestão de compra: {{ item.sugestao_compra }} un.</strong> (por {{ item.solicitado_por }})
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Nenhum item abaixo do estoque mínimo no momento.</p>
+    {% endif %}
+  </div>
+
+<div class="box">
+    <h2>Controle Completo da Despensa</h2>
+    <div class="tabela-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Categoria</th>
+            <th>Atual</th>
+            <th>Mínimo</th>
+            <th>Responsável</th>
+            <th>Status</th>
+            <th>Atualizar Qtd</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in itens %}
+            <tr>
+              <td data-label="Item"><strong>{{ item.nome }}</strong></td>
+              <td data-label="Categoria">{{ item.categoria }}</td>
+              <td data-label="Atual">{{ item.quantidade_atual }}</td>
+              <td data-label="Mínimo">{{ item.quantidade_minima }}</td>
+              <td data-label="Responsável">{{ item.solicitado_por }}</td>
+              <td data-label="Status" class="{{ 'comprar' if item.status == 'Comprar' else 'ok' }}">{{ item.status }}</td>
+              <td data-label="Atualizar Qtd">
+                <form class="inline-form" action="/atualizar/{{ item.id }}" method="post">
+                  <input type="number" name="nova_quantidade" min="0" value="{{ item.quantidade_atual }}" />
+                  <button type="submit">Atualizar</button>
+                </form>
+              </td>
+              <td data-label="Ação">
+                <form class="inline-form" action="/excluir/{{ item.id }}" method="post">
+                  <button class="danger" type="submit">Excluir</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>
